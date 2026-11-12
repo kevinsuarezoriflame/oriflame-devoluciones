@@ -1793,7 +1793,16 @@ details.collapsible[open]>summary{background:#f0f7f3;}
 @media(max-width:470px){#opsMetricModal .ops-modal{width:calc(100vw - 12px);max-height:96vh;}#opsMetricModal .ops-modal-body{padding:9px;max-height:calc(96vh - 60px);}#opsMetricModal .ops-chart-filters{padding:10px;gap:8px;}.ops-analytics-header{gap:12px;padding:15px 12px 11px;}.ops-analytics-title{font-size:1.04rem;}.ops-analytics-controls{gap:6px;}#opsMetricChartView .ops-chart-control select{width:100%;min-width:0;font-size:.7rem;padding:4px;}.ops-chart-control{flex:1;min-width:0;}.ops-chart-stats{gap:7px;margin:0 10px 6px;}.ops-chart-stat{padding:10px;}.ops-chart-stat-label{font-size:.65rem;}.ops-chart-stat-value{font-size:1.17rem;}.ops-chart-stat small{font-size:.59rem;}#opsMetricCanvas{height:295px;}.ops-chart-scale-note{font-size:.7rem;}.ops-analytics-foot{padding:0 11px 10px;}#opsMetricChartView #opsMetricSummary{padding:10px 12px;}}
 @media(prefers-reduced-motion:reduce){#opsMetricChartView *{transition:none!important;animation:none!important;}}
 
-  </style>
+  
+/* Acción compacta en el historial de anulaciones */
+#anulacionesHistoryTable th:last-child,
+#anulacionesHistoryTable td:last-child {
+  min-width: 76px;
+  width: 76px;
+  text-align: center;
+  overflow: visible;
+}
+</style>
 </head>
 <body>
   <div id="loginOverlay" class="login-overlay active">
@@ -2206,6 +2215,7 @@ details.collapsible[open]>summary{background:#f0f7f3;}
                   <th>Estado</th>
                   <th>Fecha de anulación</th>
                   <th title="Responsable">👤</th>
+                  <th>Acción</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -3999,7 +4009,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         if (state.anulacionesView === 'pendientes') {
           el.anulacionesTableBody.innerHTML = `<tr><td colspan="14" class="empty-cell">No hay anulaciones registradas.</td></tr>`;
         } else {
-          el.anulacionesHistoryTableBody.innerHTML = `<tr><td colspan="13" class="empty-cell">No hay historial de anulaciones.</td></tr>`;
+          el.anulacionesHistoryTableBody.innerHTML = `<tr><td colspan="14" class="empty-cell">No hay historial de anulaciones.</td></tr>`;
         }
         updateMetrics();
         return;
@@ -4050,7 +4060,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         });
       } else {
         if (!data.length) {
-          el.anulacionesHistoryTableBody.innerHTML = `<tr><td colspan="13" class="empty-cell">No hay historial de anulaciones para esa búsqueda.</td></tr>`;
+          el.anulacionesHistoryTableBody.innerHTML = `<tr><td colspan="14" class="empty-cell">No hay historial de anulaciones para esa búsqueda.</td></tr>`;
           updateMetrics();
           return;
         }
@@ -4072,6 +4082,9 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
             ${tdWithTitle(item.estado || '')}
             ${tdWithTitle(item.fechaAnulacion || '')}
             ${responsibleCell(item)}
+            <td>
+              <button type="button" class="btn-ghost mini-btn back-canales-history" data-id="${item.id}" title="Devolver a Canales de Ransa" aria-label="Devolver a Canales de Ransa">↩️</button>
+            </td>
           `;
           el.anulacionesHistoryTableBody.appendChild(tr);
         });
@@ -5005,6 +5018,23 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         if (!del) return;
         if (!confirm('¿Eliminar este registro de Anulaciones?')) return;
         await deleteDoc(doc(db, 'anulaciones', del.dataset.id));
+      });
+
+      // Historial de anulaciones: devolver un registro a Canales de Ransa.
+      // Se reutiliza el traslado existente, que conserva los campos y la auditoría.
+      el.anulacionesHistoryTableBody.addEventListener('click', async e => {
+        const back = e.target.closest('.back-canales-history');
+        if (!back || back.disabled) return;
+        if (!confirm('¿Devolver este registro del historial de Anulaciones a Canales de Ransa?')) return;
+        back.disabled = true;
+        try {
+          await moveBackToCanales(back.dataset.id, 'anulaciones');
+          showToast('Registro devuelto a Canales de Ransa.', 'success');
+        } catch (error) {
+          console.error('No se pudo devolver la anulación a Canales:', error);
+          showToast('No se pudo devolver el registro. Inténtalo nuevamente.', 'error');
+          back.disabled = false;
+        }
       });
 
       document.getElementById('saveClaimBtn').addEventListener('click', async () => {
