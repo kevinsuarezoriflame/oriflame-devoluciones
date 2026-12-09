@@ -1802,6 +1802,49 @@ details.collapsible[open]>summary{background:#f0f7f3;}
   text-align: center;
   overflow: visible;
 }
+/* Dashboard YTD — isolated */
+.tab-btn[data-tab="dashboard"]::before{display:none}
+#panel-dashboard{--dy-mint:#88c6ac;--dy-dark:#176b58;--dy-money:#b9b3a1;--dy-vep:#e4bc60;--dy-pct:#c45e90;color:#203a34}
+#panel-dashboard .dy-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#panel-dashboard h2{font-size:1.45rem;margin:0;color:#164e3d;letter-spacing:-.03em}
+#panel-dashboard .dy-tabs{display:flex;gap:5px;padding:4px;background:#e7efeb;border-radius:12px;width:max-content;max-width:100%}
+#panel-dashboard .dy-tabs button{border-radius:9px;background:transparent;color:#42645a;box-shadow:none}
+#panel-dashboard .dy-tabs button.active{background:#fff;color:#176b58;box-shadow:0 2px 7px #123b2820}
+#panel-dashboard .dy-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:12px 0}
+#panel-dashboard .dy-tools>label{margin:0;min-width:130px;flex:0 1 180px}
+#panel-dashboard .dy-tools>label>select,#panel-dashboard .dy-tools>label>input{margin-top:5px}
+#panel-dashboard .dy-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 13px}
+#panel-dashboard .dy-chips label,#panel-dashboard .dy-legend label{display:inline-flex;align-items:center;gap:5px;margin:0;padding:5px 8px;border:1px solid #dce8e1;border-radius:8px;background:#fff;font-size:.76rem;cursor:pointer}
+#panel-dashboard .dy-chips input,#panel-dashboard .dy-legend input{accent-color:#176b58;margin:0}
+#panel-dashboard .dy-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:12px 0}
+#panel-dashboard .dy-kpi{border:1px solid #dce8e1;border-radius:12px;padding:12px;background:#fff;min-width:0}
+#panel-dashboard .dy-kpi span{display:block;color:#60766e;font-size:.75rem}
+#panel-dashboard .dy-kpi strong{display:block;font-size:clamp(1rem,1.7vw,1.55rem);color:#165b47;margin-top:5px;overflow-wrap:anywhere}
+#panel-dashboard .dy-card{border:1px solid #dce8e1;border-radius:14px;background:#fff;padding:15px;margin-bottom:12px}
+#panel-dashboard .dy-card h3{margin:0 0 10px;color:#164e3d;font-size:1rem}
+#panel-dashboard .dy-table{width:100%;border-collapse:collapse;table-layout:auto;font-variant-numeric:tabular-nums;font-size:.83rem}
+#panel-dashboard .dy-table th{background:#eaf5ef;color:#225545;border:1px solid #d5e7dc;text-transform:none;letter-spacing:0;font-size:.78rem;padding:7px 10px;text-align:right;position:static}
+#panel-dashboard .dy-table td{padding:6px 10px;text-align:right;border:1px solid #e0ebe4;background:#fff;white-space:nowrap}
+#panel-dashboard .dy-table th:first-child,#panel-dashboard .dy-table td:first-child{text-align:left}
+#panel-dashboard .dy-table tfoot td{background:#e6f2eb;font-weight:800;color:#164e3d}
+#panel-dashboard .dy-table .dy-partial{color:#966615}
+#panel-dashboard .dy-scroll{overflow-x:auto}
+#panel-dashboard .dy-legend{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+#panel-dashboard .dy-dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+#panel-dashboard .dy-chart{overflow-x:auto;background:#fff;border-radius:9px}
+#panel-dashboard .dy-chart svg{display:block;width:100%;height:auto;min-width:620px}
+#panel-dashboard .dy-config{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin:12px 0}
+#panel-dashboard .dy-config label{font-size:.76rem;margin:0}#panel-dashboard .dy-config input{margin-top:4px;min-height:32px;padding:5px 8px}
+#panel-dashboard .dy-note{font-size:.78rem;color:#667d73;margin:6px 0;line-height:1.4}
+#panel-dashboard .dy-status{font-size:.82rem;min-height:20px;color:#42645a;margin:8px 0;white-space:pre-wrap}
+#panel-dashboard .dy-status.error{color:#b73939}#panel-dashboard .dy-status.success{color:#176b58}
+#panel-dashboard:fullscreen{overflow:auto;background:#f3f6f7;padding:18px}
+#panel-dashboard [hidden]{display:none!important}
+#panel-dashboard details.collapsible{margin:8px 0}
+#panel-dashboard .dy-pending-list{max-height:280px;overflow:auto}
+#panel-dashboard .dy-pending-list div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e2ebe5;padding:5px 0;font-size:.82rem}
+@media(max-width:700px){#panel-dashboard .dy-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .dy-card{padding:10px}}
+
 </style>
 </head>
 <body>
@@ -1854,6 +1897,7 @@ details.collapsible[open]>summary{background:#f0f7f3;}
       <button class="tab-btn" data-tab="reclamos">Reclamos Físicos</button>
       <button class="tab-btn tab-alert" data-tab="avisos">Avisos</button>
       <button class="tab-btn" data-tab="centros">Lista de Centros</button>
+      <button class="tab-btn" data-tab="dashboard">📊 Dashboard</button>
     </div>
   </div>
 
@@ -2405,6 +2449,35 @@ details.collapsible[open]>summary{background:#f0f7f3;}
         </div>
       </div>
     </section>
+    <section class="panel" id="panel-dashboard">
+      <div class="dy-head"><h2>Dashboard · Gestión de incidencias</h2><div class="dy-tabs" role="group" aria-label="Tipo de histórico"><button type="button" data-dy-type="anulaciones" class="active">Anulaciones</button><button type="button" data-dy-type="reenvios">Reenvíos</button></div></div>
+      <div id="dySync" class="dy-status" role="status">Esperando sincronización…</div>
+      <details class="collapsible"><summary>Configurar órdenes <span class="pill pill-gray">2026</span></summary><div class="collapsible-content">
+        <div class="dy-tools"><label>Tipo de período<select id="dyConfigMode"><option value="campaign">Por catálogo</option><option value="month">Por mes</option></select></label></div>
+        <div id="dyConfigFields" class="dy-config"></div><button class="btn-primary" id="dySaveConfig" type="button" disabled>Guardar órdenes</button><div id="dyConfigStatus" class="dy-status" role="status"></div>
+      </div></details>
+      <details class="collapsible"><summary>Información económica · Orisales <span id="dyPendingBadge" class="pill pill-amber">—</span></summary><div class="collapsible-content">
+        <div class="dy-tools"><button class="btn-secondary" id="dyCopyAll" type="button" disabled>Copiar pendientes · todo 2026</button><button class="btn-secondary" id="dyCopyFiltered" type="button" disabled>Copiar pendientes · selección</button></div>
+        <div class="dy-pending-list" id="dyPendingList"></div>
+        <label for="dyPaste" style="margin-top:12px">Pegar exportación de Orisales (con encabezados)</label><textarea id="dyPaste" placeholder="Número pedido | Precio | VDN …" spellcheck="false"></textarea>
+        <div class="dy-tools"><button class="btn-primary" id="dyImport" type="button" disabled>Procesar y guardar</button><button class="btn-secondary" id="dyClearPaste" type="button">Limpiar</button></div><div id="dyImportStatus" class="dy-status" role="status"></div>
+      </div></details>
+      <div class="dy-tools">
+        <label>Período<select id="dyPeriod"><option value="ytd">YTD 2026</option><option value="campaign">Catálogos seleccionados</option><option value="month">Por mes</option><option value="range">Rango de fechas</option></select></label>
+        <label id="dyMonthWrap" hidden>Mes<select id="dyMonth"></select></label>
+        <label id="dyFromWrap" hidden>Desde<input id="dyFrom" type="date" min="2026-01-01" max="2026-12-31" value="2026-01-01"></label><label id="dyToWrap" hidden>Hasta<input id="dyTo" type="date" min="2026-01-01" max="2026-12-31" value="2026-12-31"></label>
+        <label>Vista<select id="dyView"><option value="both">Tabla + gráfico</option><option value="table">Solo tabla</option><option value="chart">Solo gráfico</option><option value="kpi">Solo resultados</option><option value="detail">Detalle de pedidos</option></select></label>
+        <button id="dyExport" class="btn-secondary" type="button">Exportar Excel</button><button id="dyPng" class="btn-secondary" type="button">Gráfico PNG</button><button id="dyFull" class="btn-secondary" type="button">Pantalla completa</button>
+      </div>
+      <div id="dyCampaignWrap" hidden><div class="dy-tools"><button id="dySelectAll" class="btn-secondary" type="button">Todos</button><button id="dySelectNone" class="btn-secondary" type="button">Ninguno</button></div><div id="dyCampaigns" class="dy-chips"></div></div>
+      <div id="dyKpis" class="dy-kpis"></div><div id="dyCoverage" class="dy-note"></div>
+      <div id="dyReport" class="dy-card">
+        <h3 id="dyTitle">ANULACIONES – YTD 2026</h3>
+        <div id="dyTableWrap" class="dy-scroll"><table id="dyTable" class="dy-table"><thead><tr><th>Catálogo</th><th>Órdenes</th><th id="dyQtyHead">Anulación - Qty</th><th>US$</th><th>VEP</th><th>%</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+        <div id="dyChartWrap"><div class="dy-legend" id="dyLegend"></div><div class="dy-chart" id="dyChart"></div></div>
+        <div id="dyDetailWrap" class="dy-scroll" hidden><table class="dy-table" id="dyDetail"><thead><tr><th>Orden</th><th>Fecha</th><th>Catálogo</th><th>US$</th><th>VEP</th><th>Estado</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
   </div>
 
 
@@ -2607,7 +2680,8 @@ processTSV: '',
         anulaciones: document.getElementById('panel-anulaciones'),
         reclamos: document.getElementById('panel-reclamos'),
         avisos: document.getElementById('panel-avisos'),
-        centros: document.getElementById('panel-centros')
+        centros: document.getElementById('panel-centros'),
+        dashboard: document.getElementById('panel-dashboard')
       },
 
       metricAvisos: document.getElementById('metricAvisos'),
@@ -2863,7 +2937,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         if (item.lastUpdatedBy) lines.push(auditLine('Últ. cambio', item.lastUpdatedBy, item.lastUpdatedAtDisplay));
       }
 
-      return lines.filter(Boolean).slice(-8).join('\\n');
+      return lines.filter(Boolean).slice(-8).join('\n');
     }
 
     function auditEntries(item = {}) {
@@ -4714,6 +4788,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           Object.values(el.panels).forEach(panel => panel.classList.remove('active'));
           btn.classList.add('active');
           el.panels[target].classList.add('active');
+          if (target === 'dashboard') { dyCloudStart(); dyRender(); }
         });
       });
     }
@@ -5166,15 +5241,21 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         renderCanalesTable();
       });
 
-      onSnapshot(query(refs.reenvios, orderBy('createdAt', 'desc')), snapshot => {
-        state.reenvios = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderReenviosTable();
+      onSnapshot(query(refs.reenvios, orderBy('createdAt', 'desc')), {includeMetadataChanges:true}, snapshot => {
+        const changed = !dy.seen.has('reenvios') || snapshot.docChanges().length > 0;
+        dy.seen.set('reenvios',true);
+        if (changed) state.reenvios = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        dyHistoryChanged('reenvios',snapshot);
+        if (changed) renderReenviosTable();
         if (state.currentMetric && state.currentMetric.module === 'reenvios') refreshMetricView();
       });
 
-      onSnapshot(query(refs.anulaciones, orderBy('createdAt', 'desc')), snapshot => {
-        state.anulaciones = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAnulacionesTable();
+      onSnapshot(query(refs.anulaciones, orderBy('createdAt', 'desc')), {includeMetadataChanges:true}, snapshot => {
+        const changed = !dy.seen.has('anulaciones') || snapshot.docChanges().length > 0;
+        dy.seen.set('anulaciones',true);
+        if (changed) state.anulaciones = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        dyHistoryChanged('anulaciones',snapshot);
+        if (changed) renderAnulacionesTable();
       });
 
       onSnapshot(query(refs.reclamos, orderBy('createdAt', 'desc')), snapshot => {
@@ -5194,7 +5275,169 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       });
     }
 
+    // Dashboard YTD 2026. No duplicate historical collections; all joins are local.
+    const dy = {type:'anulaciones', ready:{anulaciones:false,reenvios:false}, cloud:false, started:false, busy:false, econ:new Map(), config:{campaign:{},month:{}}, dirty:new Map(), selected:new Set(Array.from({length:17},(_,i)=>i+1)), series:new Set(['orders','qty','price','vep','pct']), rows:[], detail:[], seen:new Map(), historyIndex:null};
+    const dyEl = id => document.getElementById(id);
+    const dyMonths = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const dyDates = ['2026-01-03','2026-01-24','2026-02-14','2026-03-07','2026-03-28','2026-04-18','2026-05-09','2026-05-30','2026-06-20','2026-07-11','2026-08-01','2026-08-22','2026-09-12','2026-10-03','2026-10-24','2026-11-14','2026-12-05'];
+    const dyPrev = iso => new Date(Date.parse(iso+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+    const dyCampaigns = dyDates.map((from,i)=>({n:i+1,key:'c'+(i+1),name:`C${i+1}-2026`,from,to:i===16?'2026-12-27':dyPrev(dyDates[i+1])}));
+    const dyMonthPeriods = dyMonths.map((name,i)=>({n:i+1,key:'m'+(i+1),name,from:`2026-${String(i+1).padStart(2,'0')}-01`,to:new Date(Date.UTC(2026,i+1,0)).toISOString().slice(0,10)}));
+    const dyFindCampaign = iso => dyCampaigns.find(c=>iso>=c.from&&iso<=c.to);
+    const dyOrder = v => { const s=String(v??'').trim().replace(/^'/,'').replace(/\.0+$/,''); return /^\d{1,24}$/.test(s)?s.replace(/^0+(?=\d)/,''):''; };
+    const dyNum = v => { let s=String(v??'').trim().replace(/[$\s]/g,''); if(!s)return null; if(/^\(.*\)$/.test(s))s='-'+s.slice(1,-1); if(s.includes(',')&&s.includes('.')){s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');}else if(s.includes(',')){s=/^[+-]?\d{1,3}(?:,\d{3})+$/.test(s)?s.replace(/,/g,''):s.replace(',','.');} if(!/^[+-]?\d+(?:\.\d+)?$/.test(s))return null; const n=Number(s);return Number.isFinite(n)&&Math.abs(n)<=1e12?Math.round(n*100)/100:null; };
+    const dyMoney = n => n==null?'—':n.toLocaleString('en-US',{style:'currency',currency:'USD'});
+    const dyN = n => n==null?'—':n.toLocaleString('en-US',{maximumFractionDigits:2});
+    const dyPct = n => n==null?'—':n.toFixed(2)+'%';
+    const dyRound = n => Math.round((n+Number.EPSILON)*100)/100;
+    const dyLabel = ()=>dy.type==='anulaciones'?'Anulaciones':'Reenvíos';
+    const dyStatus = (id,msg,kind='')=>{const e=dyEl(id);e.textContent=msg;e.className='dy-status '+kind;};
+    const dyActive = ()=>el.panels.dashboard.classList.contains('active');
+    const dyReady = ()=>dy.cloud&&dy.ready.anulaciones&&dy.ready.reenvios;
+    function dyHistory(type){
+      const cfg=metricConfig(type), found=new Map(); let invalid=0, outside=0, dup=0;
+      for(const item of cfg.rows()){
+        const order=dyOrder(item.orden), iso=dateToISOFromAny(item[cfg.dateField]);
+        if(!order||!iso){invalid++;continue;}
+        if(!iso.startsWith('2026-')){outside++;continue;}
+        const old=found.get(order); if(old){dup++;if(old.iso<=iso)continue;}
+        found.set(order,{order,iso,campaign:dyFindCampaign(iso)?.n??null});
+      }
+      return {items:[...found.values()].sort((a,b)=>a.iso.localeCompare(b.iso)||a.order.localeCompare(b.order)),invalid,outside,dup};
+    }
+    function dyHistories(){return dy.historyIndex??=( {anulaciones:dyHistory('anulaciones'),reenvios:dyHistory('reenvios')} );}
+    function dyHistoryChanged(type,snapshot){dy.ready[type]=!snapshot.metadata.fromCache;dy.historyIndex=null;if(dyActive())dyRender();}
+    function dyShard(order){let h=2166136261;for(const ch of order)h=Math.imul(h^ch.charCodeAt(0),16777619);return 'economia_'+String((h>>>0)%64).padStart(2,'0');}
+    function dyCloudStart(){
+      if(dy.started)return;dy.started=true;
+      // One lazy subscription, at most 64 economics shards plus one settings document.
+      onSnapshot(collection(db,'dashboard_ytd'),{includeMetadataChanges:true},snap=>{
+        if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+        const econ=new Map();let config={campaign:{},month:{}};
+        for(const d of snap.docs){const v=d.data();if(d.id==='ordenes_2026'){config={campaign:v.campaign||{},month:v.month||{}};continue;}
+          if(!/^economia_\d{2}$/.test(d.id))continue;
+          for(const [k,val] of Object.entries(v.orders||{}))if(dyOrder(k)===k&&val&&Number.isFinite(val.p)&&Number.isFinite(val.v))econ.set(k,{p:val.p,v:val.v});
+        }
+        const configChanged=!dy.cloud||JSON.stringify(dy.config)!==JSON.stringify(config);dy.econ=econ;dy.config=config;dy.cloud=true;if(configChanged)dyConfigRender();if(dyActive())dyRender();
+      },err=>{dy.cloud=false;dyStatus('dySync','No se pudo sincronizar Dashboard: '+(err.code||err.message)+'. Revisa las reglas de dashboard_ytd.','error');dyEnable();});
+    }
+    function dyEnable(){const yes=dyReady()&&!dy.busy;for(const id of ['dyImport','dySaveConfig','dyCopyAll','dyCopyFiltered','dyExport','dyPng'])dyEl(id).disabled=!yes;}
+    function dyConfigRender(){
+      const mode=dyEl('dyConfigMode').value;const periods=mode==='month'?dyMonthPeriods:dyCampaigns;
+      dyEl('dyConfigFields').innerHTML=periods.map(p=>{const k=mode+'.'+p.key;const v=dy.dirty.has(k)?dy.dirty.get(k):dy.config[mode][p.key];return `<label>${p.name}<input type="number" min="0" max="100000000" step="1" data-dy-config="${k}" value="${Number.isSafeInteger(v)&&v>=0?v:''}" placeholder="Sin dato"><span class="dy-note">${isoToDisplay(p.from)} – ${isoToDisplay(p.to)}</span></label>`;}).join('');
+    }
+    async function dySaveConfig(){
+      if(!dyReady()||dy.busy)return;
+      const patch={}, changes=[];
+      for(const [key,value] of dy.dirty){const [mode,k]=key.split('.');if(value!==null&&(!Number.isSafeInteger(value)||value<0||value>100000000)){dyStatus('dyConfigStatus','Ingresa únicamente números enteros no negativos.','error');return;}if((dy.config[mode][k]??null)!==value){(patch[mode]??={})[k]=value;changes.push(key);}}
+      if(!changes.length){dy.dirty.clear();dyStatus('dyConfigStatus','Sin cambios. 0 escrituras.','success');return;}
+      dy.busy=true;dyEnable();try{const batch=writeBatch(db);batch.set(doc(db,'dashboard_ytd','ordenes_2026'),patch,{merge:true});await batch.commit();for(const key of changes){const [mode,k]=key.split('.');dy.config[mode][k]=patch[mode][k];if(dy.dirty.get(key)===patch[mode][k])dy.dirty.delete(key);}dyStatus('dyConfigStatus','Órdenes guardadas. 1 escritura.','success');dyConfigRender();dyRender();}catch(e){dyStatus('dyConfigStatus','No se guardó: '+(e.code||e.message),'error');}finally{dy.busy=false;dyEnable();}
+    }
+    // Local parser: tabular paste from Excel, CSV, semicolon or Markdown. Quoted cells supported.
+    function dyParseGrid(raw){
+      raw=raw.replace(/^\uFEFF/,'').trimEnd();const first=raw.split(/\r?\n/,1)[0];
+      if(first.trim().startsWith('|'))return raw.split(/\r?\n/).filter(l=>l.trim()).map(l=>l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim())).filter(r=>!r.every(x=>/^:?-+:?$/.test(x)));
+      const delim=first.includes('\t')?'\t':first.includes(';')?';':',';let rows=[],row=[],cell='',quoted=false;
+      for(let i=0;i<raw.length;i++){const c=raw[i];if(c==='"'){if(quoted&&raw[i+1]==='"'){cell+='"';i++;}else if(quoted||cell===''){quoted=!quoted;}else cell+=c;continue;}if(!quoted&&(c===delim||c==='\n'||c==='\r')){row.push(cell);cell='';if(c!==delim){if(c==='\r'&&raw[i+1]==='\n')i++;if(row.some(x=>x.trim()))rows.push(row);row=[];}continue;}cell+=c;}
+      if(quoted)throw Error('Hay una celda con comillas sin cerrar.');row.push(cell);if(row.some(x=>x.trim()))rows.push(row);return rows;
+    }
+    function dyReadPaste(raw,needed){
+      const rows=dyParseGrid(raw);if(rows.length<2)throw Error('Pega encabezados y al menos una fila de Orisales.');
+      const header=rows[0].map(v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '));
+      const indices=['numero pedido','precio','vdn'].map(key=>header.indexOf(key));if(indices.some(i=>i<0))throw Error('Faltan encabezados: Número pedido, Precio o VDN.');
+      const values=new Map(),conflicts=new Set();let ignored=0,invalid=0,duplicates=0;
+      for(let i=1;i<rows.length;i++){const r=rows[i],order=dyOrder(r[indices[0]]);if(!order||!needed.has(order)){ignored++;continue;}
+        const p=dyNum(r[indices[1]]),v=dyNum(r[indices[2]]);if(p===null||v===null){invalid++;continue;}
+        if(conflicts.has(order))continue;const prev=values.get(order);if(prev){duplicates++;if(prev.p!==p||prev.v!==v){values.delete(order);conflicts.add(order);}continue;}
+        values.set(order,{p,v});
+      }return {values,conflicts,ignored,invalid,duplicates,total:rows.length-1};
+    }
+    async function dyImport(){
+      if(!dyReady()||dy.busy)return;
+      const text=dyEl('dyPaste').value;if(!text.trim()){dyStatus('dyImportStatus','Pega la data de Orisales.','error');return;}
+      dy.busy=true;dyEnable();dyStatus('dyImportStatus','Procesando en el navegador…');await new Promise(r=>setTimeout(r,0));
+      try{
+        const h=dyHistories(),needed=new Set([...h.anulaciones.items,...h.reenvios.items].map(r=>r.order));const result=dyReadPaste(text,needed),shards=new Map();let changed=0,same=0;
+        for(const [order,val] of result.values){const old=dy.econ.get(order);if(old&&old.p===val.p&&old.v===val.v){same++;continue;}const shard=dyShard(order);if(!shards.has(shard))shards.set(shard,{});shards.get(shard)[order]=val;changed++;}
+        if(shards.size){const batch=writeBatch(db);for(const [id,orders] of shards)batch.set(doc(db,'dashboard_ytd',id),{orders},{merge:true});await batch.commit();for(const [order,val] of result.values)dy.econ.set(order,val);}
+        const warn=result.conflicts.size||result.invalid;
+        dyStatus('dyImportStatus',`${dyN(result.total)} filas analizadas · ${dyN(result.ignored)} ajenas descartadas · ${dyN(same)} sin cambios · ${dyN(changed)} pedidos guardados · ${shards.size} escrituras de documentos.\n${result.invalid} filas con valores inválidos · ${result.conflicts.size} pedidos con valores contradictorios omitidos${result.conflicts.size?' ('+[...result.conflicts].slice(0,20).join(', ')+')':''}.`,warn?'error':'success');
+        if(!warn)dyEl('dyPaste').value='';dyRender();
+      }catch(e){dyStatus('dyImportStatus','No se completó la carga: '+(e.code||e.message)+' · Se conservó el texto para reintentar.','error');}finally{dy.busy=false;dyEnable();}
+    }
+    function dySelection(){
+      const mode=dyEl('dyPeriod').value,month=dyEl('dyMonth').value;
+      const from=dyEl('dyFrom').value,to=dyEl('dyTo').value;
+      if(mode==='month')return {mode,periods:dyMonthPeriods.filter(p=>month==='all'||String(p.n)===month)};
+      if(mode==='range'){if(!from||!to||from>to||!from.startsWith('2026-')||!to.startsWith('2026-'))return {mode,periods:[],invalid:true};return {mode,periods:dyCampaigns.filter(p=>p.from<=to&&p.to>=from).map(p=>({...p,partial:from>p.from||to<p.to,from:p.from<from?from:p.from,to:p.to>to?to:p.to}))};}
+      if(mode==='campaign')return {mode,periods:dyCampaigns.filter(p=>dy.selected.has(p.n))};
+      return {mode,periods:dyCampaigns};
+    }
+    function dyAggregate(selection,hist){
+      const rows=[], detail=[];
+      for(const period of selection.periods){
+        const items=hist.items.filter(x=>x.iso>=period.from&&x.iso<=period.to);let price=0,vep=0,missing=0;const pending=[];
+        for(const item of items){const e=dy.econ.get(item.order);if(e){price+=e.p;vep+=e.v;}else{missing++;pending.push(item.order);}detail.push({...item,price:e?.p??null,vep:e?.v??null});}
+        const qty=items.length;const orders=period.partial?null:(dy.config[selection.mode==='month'?'month':'campaign'][period.key]??null);
+        rows.push({...period,orders,qty,price:qty&&missing===qty?null:dyRound(price),vep:qty&&missing===qty?null:dyRound(vep),pct:orders>0?qty/orders*100:null,missing,pending});
+      }
+      return {rows,detail};
+    }
+    function dyTotal(rows){const qty=rows.reduce((s,r)=>s+r.qty,0),missing=rows.reduce((s,r)=>s+r.missing,0);const full=rows.length&&rows.every(r=>r.orders!=null);const orders=full?rows.reduce((s,r)=>s+r.orders,0):null;return {name:'TOTAL',orders,qty,missing,price:qty&&qty===missing?null:dyRound(rows.reduce((s,r)=>s+(r.price??0),0)),vep:qty&&qty===missing?null:dyRound(rows.reduce((s,r)=>s+(r.vep??0),0)),pct:orders>0?qty/orders*100:null};}
+    function dyTableRow(r){const cls=r.missing?' class="dy-partial" title="Importes parciales: '+r.missing+' pedidos sin información"':'';return `<tr><td>${r.name}</td><td>${dyN(r.orders)}</td><td>${dyN(r.qty)}</td><td${cls}>${dyMoney(r.price)}${r.missing&&r.price!=null?' *':''}</td><td${cls}>${dyN(r.vep)}${r.missing&&r.vep!=null?' *':''}</td><td>${dyPct(r.pct)}</td></tr>`;}
+    const dySeries = [{key:'orders',name:'Órdenes',color:'#88c6ac'},{key:'qty',name:'Qty',color:'#176b58'},{key:'price',name:'US$',color:'#c8c1ad'},{key:'vep',name:'VEP',color:'#e4bc60'},{key:'pct',name:'%',color:'#c45e90'}];
+    function dyNice(x){if(x<=0)return 1;const b=10**Math.floor(Math.log10(x));return [1,2,2.5,5,10].map(n=>n*b).find(n=>n>=x)||10*b;}
+    function dyChart(rows){
+      if(!rows.length)return '<div class="dy-note">Sin períodos seleccionados.</div>';
+      const bars=dySeries.filter(s=>s.key!=='pct'&&dy.series.has(s.key)),line=dy.series.has('pct'),W=Math.max(960,rows.length*86+150),H=415,L=76,R=64,T=58,B=95,PW=W-L-R,PH=H-T-B,step=PW/rows.length;
+      const nums=rows.flatMap(r=>bars.map(s=>r[s.key]).filter(v=>v!=null));const hi=dyNice(Math.max(1,...nums)),lo=Math.min(0,...nums);const max=hi,min=lo<0?-dyNice(-lo):0;const pmax=dyNice(Math.max(1,...rows.map(r=>r.pct??0)));const y=v=>T+(max-v)/(max-min)*PH,yp=v=>T+(1-v/pmax)*PH;
+      let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico combinado ${dyLabel()}" font-family="Arial,sans-serif"><rect width="${W}" height="${H}" fill="#fff"/><text x="${L}" y="25" fill="#164e3d" font-size="17" font-weight="700">${dyLabel().toUpperCase()} · 2026</text><text x="${L}" y="43" fill="#6b8077" font-size="11">Órdenes, cantidad, impacto económico y porcentaje</text>`;
+      for(let i=0;i<=5;i++){const val=min+(max-min)*i/5,yy=y(val);svg+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#e3ebe6"/><text x="${L-9}" y="${yy+4}" font-size="11" text-anchor="end" fill="#6b8077">${dyN(Math.round(val*100)/100)}</text>${line?`<text x="${W-R+9}" y="${yy+4}" font-size="11" fill="#a34e78">${(pmax*i/5).toFixed(1)}%</text>`:''}`;}
+      const bw=Math.min(30,step*.76/Math.max(1,bars.length)),base=y(0);
+      rows.forEach((r,i)=>{const cx=L+(i+.5)*step;bars.forEach((s,j)=>{const val=r[s.key];if(val==null)return;const xx=cx-bars.length*bw/2+j*bw+1,yy=y(val);svg+=`<rect x="${xx}" y="${Math.min(base,yy)}" width="${Math.max(2,bw-2)}" height="${Math.max(val===0?0:1.2,Math.abs(base-yy))}" rx="2" fill="${s.color}"${r.missing&&['price','vep'].includes(s.key)?' opacity=".55"':''}><title>${r.name} · ${s.name}: ${s.key==='price'?dyMoney(val):dyN(val)}${r.missing&&['price','vep'].includes(s.key)?' (parcial)':''}</title></rect>`;if(s.key==='qty')svg+=`<text x="${xx+(bw-2)/2}" y="${Math.min(base,yy)-4}" text-anchor="middle" font-size="10" fill="#176b58">${dyN(val)}</text>`;});svg+=`<text x="${cx}" y="${T+PH+19}" font-size="11" text-anchor="middle" fill="#405b51">${r.name.replace('-2026','')}</text>`;});
+      if(line){let prev=null;rows.forEach((r,i)=>{if(r.pct==null){prev=null;return;}const x=L+(i+.5)*step,yy=yp(r.pct);if(prev)svg+=`<line x1="${prev.x}" y1="${prev.y}" x2="${x}" y2="${yy}" stroke="#c45e90" stroke-width="2.5" stroke-linecap="round"/>`;prev={x,y:yy};});rows.forEach((r,i)=>{if(r.pct==null)return;const x=L+(i+.5)*step,yy=yp(r.pct);svg+=`<circle cx="${x}" cy="${yy}" r="4" fill="#fff" stroke="#c45e90" stroke-width="2"><title>${r.name}: ${dyPct(r.pct)}</title></circle><text x="${x}" y="${yy-10}" font-size="11" font-weight="700" text-anchor="middle" fill="#a34e78">${dyPct(r.pct)}</text>`;});}
+      const visible=dySeries.filter(s=>dy.series.has(s.key));visible.forEach((s,i)=>{const x=W/2-visible.length*100/2+i*100;svg+=`<rect x="${x}" y="${H-34}" width="12" height="8" rx="2" fill="${s.color}"/><text x="${x+17}" y="${H-26}" font-size="11" fill="#405b51">${s.name}</text>`;});return svg+'</svg>';
+    }
+    function dyRender(){
+      dyEnable();const selection=dySelection(),mode=selection.mode,view=dyEl('dyView').value;
+      dyEl('dyMonthWrap').hidden=mode!=='month';dyEl('dyFromWrap').hidden=dyEl('dyToWrap').hidden=mode!=='range';dyEl('dyCampaignWrap').hidden=mode!=='campaign';
+      dyEl('dyTitle').textContent=dyLabel().toUpperCase()+' – '+(mode==='ytd'?'YTD 2026':mode==='month'?'MENSUAL 2026':mode==='range'?'RANGO 2026':'CATÁLOGOS 2026');
+      dyEl('dyQtyHead').textContent=dy.type==='anulaciones'?'Anulación - Qty':'Reenvío - Qty';dyEl('dyTable').tHead.rows[0].cells[0].textContent=mode==='month'?'Mes':'Catálogo';
+      dyEl('dyKpis').hidden=false;dyEl('dyReport').hidden=view==='kpi';dyEl('dyTableWrap').hidden=!['both','table'].includes(view);dyEl('dyChartWrap').hidden=!['both','chart'].includes(view);dyEl('dyDetailWrap').hidden=view!=='detail';
+      if(!dyReady()){if(!dyEl('dySync').classList.contains('error'))dyStatus('dySync','Esperando históricos y datos económicos confirmados por Firebase…');dyEl('dyKpis').innerHTML='';dyEl('dyCoverage').textContent='';dyEl('dyTable').tBodies[0].innerHTML='';dyEl('dyTable').tFoot.innerHTML='';dyEl('dyChart').innerHTML='';dyEl('dyDetail').tBodies[0].innerHTML='';dyEl('dyPendingList').innerHTML='';dy.rows=[];dy.detail=[];return;}
+      dyStatus('dySync','Sincronizado · calendario 2026 · '+dyLabel(),'success');
+      const h=dyHistories()[dy.type],agg=dyAggregate(selection,h);dy.rows=agg.rows;dy.detail=agg.detail;const total=dyTotal(dy.rows);
+      dyEl('dyKpis').innerHTML=[['Órdenes',dyN(total.orders)],[dyLabel(),dyN(total.qty)],['US$',dyMoney(total.price)+(total.missing&&total.price!=null?' *':'')],['VEP',dyN(total.vep)+(total.missing&&total.vep!=null?' *':'')],['%',dyPct(total.pct)]].map(([k,v])=>`<div class="dy-kpi"><span>${k}</span><strong>${dy.rows.length?v:'—'}</strong></div>`).join('');
+      const allMissing=h.items.filter(r=>!dy.econ.has(r.order));dyEl('dyPendingBadge').textContent=allMissing.length+' pendientes';
+      dyEl('dyCoverage').textContent=selection.invalid?'Rango inválido. Selecciona fechas de 2026.':`${dyN(total.qty-total.missing)} de ${dyN(total.qty)} pedidos con valores económicos. ${total.missing?'* Importes parciales. ':''}${dy.rows.some(r=>r.orders==null)?'Órdenes y % sin dato donde falta denominador o el catálogo es parcial. ':''}${h.invalid} registros sin orden/fecha válida · ${h.dup} duplicados (primera fecha) · ${h.items.filter(r=>!r.campaign).length} pedidos fuera del calendario de campañas (visibles por mes).`;
+      dyEl('dyTable').tBodies[0].innerHTML=dy.rows.map(dyTableRow).join('');dyEl('dyTable').tFoot.innerHTML=dy.rows.length?dyTableRow(total):'';
+      dyEl('dyChart').innerHTML=dyChart(dy.rows);
+      dyEl('dyDetail').tBodies[0].innerHTML=view==='detail'?dy.detail.map(r=>`<tr><td>${r.order}</td><td>${isoToDisplay(r.iso)}</td><td>${r.campaign?'C'+r.campaign+'-2026':'Fuera de calendario'}</td><td>${dyMoney(r.price)}</td><td>${dyN(r.vep)}</td><td>${r.price==null?'Pendiente':'Completo'}</td></tr>`).join(''):'';
+      const groups=dyCampaigns.map(p=>({key:p.n,label:p.name,count:allMissing.filter(r=>r.campaign===p.n).length}));groups.push({key:'outside',label:'Fuera del calendario',count:allMissing.filter(r=>!r.campaign).length});
+      dyEl('dyPendingList').innerHTML=groups.filter(g=>g.count).map(g=>`<div><span>${g.label} · ${g.count} pendientes</span><button type="button" class="btn-secondary mini-btn" data-dy-copy="${g.key}">Copiar órdenes</button></div>`).join('')||'<div>Sin pedidos pendientes de Orisales.</div>';
+      dyEl('dyCopyAll').disabled=dy.busy||!allMissing.length;dyEl('dyCopyFiltered').disabled=dy.busy||!total.missing;
+    }
+    function dyCopy(which){if(!dyReady()||dy.busy)return;let items=dyHistories()[dy.type].items.filter(r=>!dy.econ.has(r.order));if(which==='filtered'){const set=new Set(dy.detail.map(r=>r.order));items=items.filter(r=>set.has(r.order));}else if(which==='outside')items=items.filter(r=>!r.campaign);else if(which!=='all')items=items.filter(r=>r.campaign===Number(which));if(!items.length){dyStatus('dyImportStatus','No hay órdenes pendientes.');return;}copyText(items.map(r=>r.order).join('\n'),`${items.length} órdenes copiadas.`);}
+    function dyExport(){if(!dyReady()||!dy.rows.length)return;const detail=dyEl('dyView').value==='detail';const data=detail?[['Orden','Fecha','Catálogo','US$','VEP','Estado'],...dy.detail.map(r=>[r.order,r.iso,r.campaign?'C'+r.campaign+'-2026':'Fuera de calendario',r.price,r.vep,r.price==null?'Pendiente':'Completo'])]:[[dyEl('dyTable').tHead.rows[0].cells[0].textContent,'Órdenes',dyEl('dyQtyHead').textContent,'US$','VEP','%','Pendientes Orisales'],...[...dy.rows,dyTotal(dy.rows)].map(r=>[r.name,r.orders,r.qty,r.price,r.vep,r.pct==null?null:r.pct/100,r.missing])];if(typeof XLSX==='undefined'){showToast('No se cargó el exportador Excel.','error');return;}const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(data);if(!detail)for(let i=2;i<=data.length;i++){if(ws['F'+i])ws['F'+i].z='0.00%';if(ws['D'+i])ws['D'+i].z='"$"#,##0.00';}ws['!cols']=data[0].map(()=>({wch:19}));XLSX.utils.book_append_sheet(wb,ws,dyLabel());XLSX.writeFile(wb,`Dashboard_${dy.type}_2026.xlsx`);}
+    function dyPng(){const svg=dyEl('dyChart').querySelector('svg');if(!svg)return;const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));const im=new Image();im.onload=()=>{const box=svg.viewBox.baseVal,canvas=document.createElement('canvas');canvas.width=box.width*2;canvas.height=box.height*2;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(im,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);canvas.toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=`Dashboard_${dy.type}_2026.png`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);});};im.onerror=()=>{URL.revokeObjectURL(url);showToast('No se pudo exportar el gráfico.','error');};im.src=url;}
+    function dyInit(){
+      dyEl('dyMonth').innerHTML='<option value="all">Todos los meses</option>'+dyMonthPeriods.map(p=>`<option value="${p.n}">${p.name}</option>`).join('');
+      dyEl('dyCampaigns').innerHTML=dyCampaigns.map(p=>`<label title="${isoToDisplay(p.from)} – ${isoToDisplay(p.to)}"><input type="checkbox" value="${p.n}" checked>C${p.n}</label>`).join('');
+      dyEl('dyLegend').innerHTML=dySeries.map(s=>`<label><input type="checkbox" value="${s.key}" checked><span class="dy-dot" style="background:${s.color}"></span>${s.name}</label>`).join('');
+      dyEl('dyConfigMode').onchange=dyConfigRender;dyConfigRender();
+      dyEl('dyConfigFields').addEventListener('input',e=>{if(e.target.dataset.dyConfig)dy.dirty.set(e.target.dataset.dyConfig,e.target.value===''?null:Number(e.target.value));});
+      document.querySelectorAll('[data-dy-type]').forEach(b=>b.onclick=()=>{dy.type=b.dataset.dyType;document.querySelectorAll('[data-dy-type]').forEach(x=>x.classList.toggle('active',x===b));dyRender();});
+      for(const id of ['dyPeriod','dyMonth','dyFrom','dyTo','dyView'])dyEl(id).onchange=dyRender;
+      dyEl('dyCampaigns').onchange=e=>{if(e.target.checked)dy.selected.add(Number(e.target.value));else dy.selected.delete(Number(e.target.value));dyRender();};
+      for(const [id,all] of [['dySelectAll',true],['dySelectNone',false]])dyEl(id).onclick=()=>{dy.selected.clear();dyEl('dyCampaigns').querySelectorAll('input').forEach(e=>{e.checked=all;if(all)dy.selected.add(Number(e.value));});dyRender();};
+      dyEl('dyLegend').onchange=e=>{if(e.target.checked)dy.series.add(e.target.value);else dy.series.delete(e.target.value);dyEl('dyChart').innerHTML=dyChart(dy.rows);};
+      dyEl('dySaveConfig').onclick=dySaveConfig;dyEl('dyImport').onclick=dyImport;dyEl('dyClearPaste').onclick=()=>{if(!dy.busy){dyEl('dyPaste').value='';dyStatus('dyImportStatus','');}};
+      dyEl('dyCopyAll').onclick=()=>dyCopy('all');dyEl('dyCopyFiltered').onclick=()=>dyCopy('filtered');dyEl('dyPendingList').onclick=e=>{const b=e.target.closest('[data-dy-copy]');if(b)dyCopy(b.dataset.dyCopy);};
+      dyEl('dyExport').onclick=dyExport;dyEl('dyPng').onclick=dyPng;dyEl('dyFull').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else{dyEl('panel-dashboard').requestFullscreen?.().catch(()=>showToast('Pantalla completa no disponible.','error'));}};
+    }
+
     function initialize() {
+      dyInit();
       setCanalOptionLists();
       initTabs();
       initLoginUi();
