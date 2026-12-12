@@ -1855,7 +1855,12 @@ details.collapsible[open]>summary{background:#f0f7f3;}
 #panel-dashboard .dy-pending-list div{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #e2ebe5;padding:5px 0;font-size:.82rem}
 @media(max-width:700px){#panel-dashboard .dy-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .dy-card{padding:10px}#panel-dashboard .dy-table{min-width:720px;font-size:.77rem}#panel-dashboard .dy-chart svg{min-width:720px}}
 
-</style>
+    /* OPS HUB: optimización visual sin retirar avisos ni acciones. */
+    .ops-pagebar {display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 0;color:var(--muted);font-size:.75rem;}
+    .ops-pagebar[hidden]{display:none!important;}
+    .alert-pulse-cell,.alert-pulse-row td:nth-child(11) .badge,.alert-pulse-row td:nth-child(12) input {animation:none!important;box-shadow:none!important;background:#fff3cb!important;}
+    .duplicate-alert-hit td{animation:none!important;}
+  </style>
 </head>
 <body>
   <div id="loginOverlay" class="login-overlay active">
@@ -2609,7 +2614,9 @@ details.collapsible[open]>summary{background:#f0f7f3;}
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
     import {
-      getFirestore,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
       collection,
       addDoc,
       deleteDoc,
@@ -2634,7 +2641,7 @@ details.collapsible[open]>summary{background:#f0f7f3;}
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
     const refs = {
       avisos: collection(db, 'avisos'),
@@ -3301,7 +3308,8 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       alert(successMsg);
     }
 
-    function tableToTSV(table) {
+    function tableToTSV(table) { return opsWithFullTable(table.id, () => tableToTSVRaw(table)); }
+    function tableToTSVRaw(table) {
       const rows = [...table.querySelectorAll('tr')];
       return rows.map(tr => {
         const cells = [...tr.querySelectorAll('th,td')];
@@ -3313,7 +3321,8 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       }).join('\n');
     }
 
-    function exportTableToExcel(tableId, sheetName, filename) {
+    function exportTableToExcel(tableId, sheetName, filename) { return opsWithFullTable(tableId, () => exportTableToExcelRaw(tableId, sheetName, filename)); }
+    function exportTableToExcelRaw(tableId, sheetName, filename) {
       const table = document.getElementById(tableId);
       const clone = table.cloneNode(true);
       clone.querySelectorAll('input, textarea, select, button').forEach(node => {
@@ -3367,7 +3376,11 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       XLSX.writeFile(wb, filename);
     }
 
+    let opsMetricInputs = null;
     function updateMetrics() {
+      const inputs=[state.alerts,state.canales,state.reenvios,state.anulaciones,state.reclamos];
+      if(opsMetricInputs && inputs.every((a,i)=>a===opsMetricInputs[i]))return;
+      opsMetricInputs=inputs;
       el.metricAvisos.textContent = state.alerts.filter(item => normalizeText(item.estadoAviso) !== 'PROCESADO').length;
       el.metricCanales.textContent = state.canales.length;
       const rePending = state.reenvios.filter(r => !normalizeText(r.guiaNueva)).length;
@@ -3588,6 +3601,10 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
     }
 
     async function sendProcessedRowsToCanales() {
+      if (!opsServerReady.has('canales') || !opsServerReady.has('avisos')) {
+        setStatus(el.processStatus, 'Canales y Avisos aún no están sincronizados. Vuelve a intentar el envío cuando se complete la sincronización.', 'error');
+        return;
+      }
       if (!state.processRows.length) {
         setStatus(el.processStatus, 'Primero debes procesar registros.', 'error');
         return;
@@ -3610,6 +3627,17 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       }
 
       const existingKeys = new Set(state.canales.map(canalKey));
+      let batch = writeBatch(db), operations = 0;
+      let stagedKeys = new Set();
+      let stagedInserted = 0, stagedDuplicates = 0;
+      const flush = async () => {
+        if (operations) await batch.commit();
+        inserted += stagedInserted; duplicates += stagedDuplicates;
+        stagedKeys.forEach(k => sentKeys.add(k));
+        state.processRows = state.processRows.filter(row => !sentKeys.has(canalKey(row)));
+        batch = writeBatch(db); operations = 0; stagedInserted = 0; stagedDuplicates = 0;
+        stagedKeys = new Set();
+      };
       let inserted = 0;
       let duplicates = 0;
       const processedAlertIds = new Set();
@@ -3617,6 +3645,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
 
       try {
         for (const row of rowsToSend) {
+          if (operations >= 396) await flush();
           const key = canalKey(row);
           const duplicate = existingKeys.has(key);
           const liveMatch = getAlertMatchDetails(row);
@@ -3653,8 +3682,8 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
               source: 'gestion-diaria'
             };
 
-            await addDoc(refs.canales, payload);
-            await addDoc(refs.canalesMetricas, {
+            batch.set(doc(refs.canales), payload);
+            batch.set(doc(refs.canalesMetricas), {
               fecha: payload.fecha || todayES(),
               fechaISO: dateToISOFromAny(payload.fecha || todayES()) || isoToday(),
               guia: payload.guia || '',
@@ -3665,26 +3694,27 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
               createdBy: currentUser() || 'Sistema',
               source: 'gestion-diaria'
             });
-            inserted++;
+            operations += 2;
+            stagedInserted++;
             existingKeys.add(key);
           } else {
-            duplicates++;
+            stagedDuplicates++;
           }
 
-          sentKeys.add(key);
-          if (row.alertMatchId) processedAlertIds.add(row.alertMatchId);
+          stagedKeys.add(key);
+          if (row.alertMatchId && !processedAlertIds.has(row.alertMatchId) && state.alerts.some(a => a.id === row.alertMatchId)) {
+            const alertId = row.alertMatchId;
+            batch.update(doc(db, 'avisos', alertId), {
+              estadoAviso: 'procesado',
+              procesadoEn: nowES(),
+              procesadoPor: currentUser() || 'Sistema',
+              ...buildAuditMeta({}, 'Procesó aviso', 'Avisos')
+            });
+            operations++;
+            processedAlertIds.add(alertId);
+          }
         }
-
-        for (const alertId of processedAlertIds) {
-          await updateDoc(doc(db, 'avisos', alertId), {
-            estadoAviso: 'procesado',
-            procesadoEn: nowES(),
-            procesadoPor: currentUser() || 'Sistema',
-            ...buildAuditMeta({}, 'Procesó aviso', 'Avisos')
-          });
-        }
-
-        state.processRows = state.processRows.filter(row => !sentKeys.has(canalKey(row)));
+        await flush();
         renderProcessTable();
 
         el.sendToCanalesBtn.textContent = 'Enviar a Canales';
@@ -3709,12 +3739,17 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           el.completeReenviosAndSendBtn.textContent = '🔁 Completar desde Reenvíos + Enviar';
         }
         el.sendToCanalesBtn.textContent = 'Enviar a Canales';
-        setStatus(el.processStatus, 'Ocurrió un error al enviar a Canales.', 'error');
+        renderProcessTable();
+        setStatus(el.processStatus, `Envío interrumpido. Confirmados: ${inserted} nuevos y ${duplicates} existentes. Pendientes conservados: ${state.processRows.length}. Reintenta los pendientes.`, 'error');
         showToast('Ocurrió un error al enviar a Canales.', 'error');
       }
     }
 
     async function completeFromReenviosAndSend() {
+      if (!opsServerReady.has('reenvios')) {
+        setStatus(el.processStatus, 'Reenvíos aún no está sincronizado. Vuelve a intentar cuando se complete la sincronización.', 'error');
+        return;
+      }
       if (!state.processRows.length) {
         setStatus(el.processStatus, 'Primero debes procesar registros.', 'error');
         return;
@@ -3784,6 +3819,10 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       el.alertsSearch.value = searchValue;
       state.highlightedAlertId = match.item.id;
       renderAlertsTable();
+      const page = opsPages.get('alertsTable');
+      const filtered = state.alerts.filter(item => normalizeText(item.estadoAviso) !== 'PROCESADO' && rowMatchesSearch([item.guia,item.orden,item.codigo,item.nombre,item.comentario,item.createdBy,item.procesadoPor],el.alertsSearch));
+      const position = filtered.findIndex(item=>item.id===match.item.id);
+      if (page && position>=0 && page.page!==Math.floor(position/OPS_PAGE_SIZE)) {page.page=Math.floor(position/OPS_PAGE_SIZE);renderAlertsTable();}
       const row = el.alertsTableBody.querySelector(`[data-alert-id="${match.item.id}"]`);
       if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const msg = `⚠️ Este aviso parece duplicado por ${match.matches.join(', ')}. Revisa la fila resaltada antes de guardar.`;
@@ -3814,7 +3853,48 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       return null;
     }
 
+    // Optimización: paginación de presentación; las colecciones y cruces siguen completos.
+    const opsPages = new Map();
+    const OPS_PAGE_SIZE = 100;
+    let opsFullTable = false;
+    function opsPageRows(tableId, rows, signature, redraw) {
+      if (opsFullTable) return rows;
+      const table = document.getElementById(tableId);
+      let p = opsPages.get(tableId);
+      if (!p) {
+        const bar = document.createElement('div');
+        bar.className = 'ops-pagebar';
+        const prev = document.createElement('button'), next = document.createElement('button'), info = document.createElement('span');
+        prev.type = next.type = 'button'; prev.className = next.className = 'btn-secondary mini-btn';
+        prev.textContent = '‹ Anterior'; next.textContent = 'Siguiente ›';
+        bar.append(info, prev, next);
+        (table.closest('.table-wrap') || table.parentElement).after(bar);
+        p = {page:0, signature:null, bar, prev, next, info};
+        opsPages.set(tableId,p);
+        prev.onclick = () => {p.page--; redraw();};
+        next.onclick = () => {p.page++; redraw();};
+      }
+      if (p.signature !== signature) {p.signature=signature; p.page=0;}
+      const pages = Math.max(1,Math.ceil(rows.length/OPS_PAGE_SIZE));
+      p.page=Math.max(0,Math.min(p.page,pages-1));
+      p.bar.hidden=rows.length<=OPS_PAGE_SIZE;
+      p.prev.disabled=p.page===0; p.next.disabled=p.page>=pages-1;
+      p.info.textContent=`${p.page*OPS_PAGE_SIZE+1}–${Math.min(rows.length,(p.page+1)*OPS_PAGE_SIZE)} de ${rows.length} · Página ${p.page+1}/${pages}`;
+      return rows.slice(p.page*OPS_PAGE_SIZE,(p.page+1)*OPS_PAGE_SIZE);
+    }
+    function opsHidePager(id) {const p=opsPages.get(id);if(p)p.bar.hidden=true;}
+    function opsWithFullTable(tableId, fn) {
+      const render = ({canalesTable:renderCanalesTable,reenviosTable:renderReenviosTable,anulacionesTable:renderAnulacionesTable,anulacionesHistoryTable:renderAnulacionesTable,claimsTable:renderClaimsTable,claimsHistoryTable:renderClaimsTable,centersTable:renderCentersTable,alertsTable:renderAlertsTable})[tableId];
+      if (!render) return fn();
+      opsFullTable=true;
+      try {render();return fn();} finally {opsFullTable=false;render();}
+    }
+    function opsDebounce(fn, wait=180) {
+      let t;
+      return (...args)=>{clearTimeout(t);t=setTimeout(()=>fn(...args),wait);};
+    }
     function renderAlertsTable() {
+      if (!opsFullTable) opsHidePager('alertsTable');
       el.alertsTableBody.innerHTML = '';
       const data = state.alerts.filter(item => {
         const isProcessed = normalizeText(item.estadoAviso) === 'PROCESADO';
@@ -3825,8 +3905,8 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         updateMetrics();
         return;
       }
-      data.forEach(item => {
-        if (!rowMatchesSearch([item.guia, item.orden, item.codigo, item.nombre, item.comentario, item.createdBy, item.procesadoPor], el.alertsSearch)) return;
+      opsPageRows('alertsTable', data.filter(item => rowMatchesSearch([item.guia, item.orden, item.codigo, item.nombre, item.comentario, item.createdBy, item.procesadoPor], el.alertsSearch)), state.alertsView+'|'+el.alertsSearch.value, renderAlertsTable).forEach(item => {
+
         const tr = document.createElement('tr');
         tr.dataset.alertId = item.id;
         if (state.highlightedAlertId === item.id) tr.classList.add('duplicate-alert-hit');
@@ -3932,14 +4012,15 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
 
     function renderCanalesTable() {
       updateCanalesSortHeaders();
+      if (!opsFullTable) opsHidePager('canalesTable');
       el.canalesTableBody.innerHTML = '';
       if (!state.canales.length) {
         el.canalesTableBody.innerHTML = `<tr><td colspan="14" class="empty-cell">No hay registros en Canales.</td></tr>`;
         updateMetrics();
         return;
       }
-      getSortedCanalesRows().forEach(item => {
-        if (!rowMatchesSearch([item.fecha, item.guia, item.orden, item.codigo, item.nombre, item.celular, item.puntoEnvio, item.courier, item.fechaDespacho, item.aviso, item.comentario, item.canal, item.createdBy, item.lastUpdatedBy], el.canalesSearch)) return;
+      opsPageRows('canalesTable', getSortedCanalesRows().filter(item => rowMatchesSearch([item.fecha, item.guia, item.orden, item.codigo, item.nombre, item.celular, item.puntoEnvio, item.courier, item.fechaDespacho, item.aviso, item.comentario, item.canal, item.createdBy, item.lastUpdatedBy], el.canalesSearch)), el.canalesSearch.value+'|'+JSON.stringify(state.canalesSort), renderCanalesTable).forEach(item => {
+
         const tr = document.createElement('tr');
         tr.className = courierClass(item.courier);
         if ((item.alertMatchFields || []).length || item.alertMatchId) tr.classList.add('alert-pulse-row');
@@ -4033,6 +4114,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         data = data.filter(item => normalizeText(item.guiaNueva));
       }
 
+      if (!opsFullTable) opsHidePager('reenviosTable');
       el.reenviosTableBody.innerHTML = '';
       if (!data.length) {
         el.reenviosTableBody.innerHTML = `<tr><td colspan="16" class="empty-cell">${
@@ -4044,9 +4126,9 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         return;
       }
 
-      data.forEach(item => {
+      opsPageRows('reenviosTable', data.filter(item => rowMatchesSearch([item.fecha, item.guia, item.orden, item.codigo, item.nombre, item.celular, item.puntoEnvioActual, item.courier, item.fechaDespacho, item.comentario, item.canal, item.guiaNueva, item.fechaEnvio, reenvioState(item)], el.reenviosSearch)), state.reenviosView+'|'+el.reenviosSearch.value, renderReenviosTable).forEach(item => {
         const estado = reenvioState(item);
-        if (!rowMatchesSearch([item.fecha, item.guia, item.orden, item.codigo, item.nombre, item.celular, item.puntoEnvioActual, item.courier, item.fechaDespacho, item.comentario, item.canal, item.guiaNueva, item.fechaEnvio, estado], el.reenviosSearch)) return;
+
         const changed = normalizeText(item.puntoEnvioOriginal) && normalizeText(item.puntoEnvioActual) !== normalizeText(item.puntoEnvioOriginal);
         const tr = document.createElement('tr');
         tr.className = courierClass(item.courier);
@@ -4086,6 +4168,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
     }
 
     function renderAnulacionesTable() {
+      if (!opsFullTable) {opsHidePager('anulacionesTable');opsHidePager('anulacionesHistoryTable');}
       el.anulacionesTableBody.innerHTML = '';
       el.anulacionesHistoryTableBody.innerHTML = '';
 
@@ -4115,7 +4198,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           return;
         }
 
-        data.forEach(item => {
+        opsPageRows('anulacionesTable', data, state.anulacionesView+'|'+el.anulacionesSearch.value, renderAnulacionesTable).forEach(item => {
           const tr = document.createElement('tr');
           tr.className = courierClass(item.courier);
           tr.innerHTML = `
@@ -4149,7 +4232,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           return;
         }
 
-        data.forEach(item => {
+        opsPageRows('anulacionesHistoryTable', data, state.anulacionesView+'|'+el.anulacionesSearch.value, renderAnulacionesTable).forEach(item => {
           const tr = document.createElement('tr');
           tr.className = courierClass(item.courier);
           tr.innerHTML = `
@@ -4177,6 +4260,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
     }
 
     function renderClaimsTable() {
+      if (!opsFullTable) {opsHidePager('claimsTable');opsHidePager('claimsHistoryTable');}
       el.claimsTableBody.innerHTML = '';
       el.claimsHistoryTableBody.innerHTML = '';
 
@@ -4205,7 +4289,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           return;
         }
 
-        data.forEach(item => {
+        opsPageRows('claimsTable', data, state.claimsView+'|'+el.claimsSearch.value, renderClaimsTable).forEach(item => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td title="${escapeHtml(auditTitle(item) || '')}">${escapeHtml(item.fecha || '')}</td>
@@ -4226,7 +4310,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           return;
         }
 
-        data.forEach(item => {
+        opsPageRows('claimsHistoryTable', data, state.claimsView+'|'+el.claimsSearch.value, renderClaimsTable).forEach(item => {
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td title="${escapeHtml(auditTitle(item) || '')}">${escapeHtml(item.fecha || '')}</td>
@@ -4262,6 +4346,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
     }
 
     function renderCentersTable() {
+      if (!opsFullTable) opsHidePager('centersTable');
       el.centersTableBody.innerHTML = '';
       const field = el.centerFilterField.value;
       const term = normalizeText(el.centerSearch.value);
@@ -4277,7 +4362,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         el.centersTableBody.innerHTML = `<tr><td colspan="8" class="empty-cell">No hay centros para mostrar con esos filtros.</td></tr>`;
         return;
       }
-      filtered.forEach(item => {
+      opsPageRows('centersTable', filtered, field+'|'+term+'|'+quickTerm, renderCentersTable).forEach(item => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${escapeHtml(item.punto || '')}</td>
@@ -4772,6 +4857,9 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       el.opsMetricChartView.style.display = view === 'chart' ? 'block' : 'none';
       el.opsMetricTableView.style.display = view === 'table' ? 'block' : 'none';
       el.opsMetricModal.classList.add('active');
+      if(module==='canales')opsSubscribe('canalesMetricas');
+      const metricReady = module !== 'canales' || opsServerReady.has('canalesMetricas');
+      el.opsMetricCopyBtn.disabled=!metricReady;el.opsMetricExportBtn.disabled=!metricReady;
       refreshMetricView();
     }
 
@@ -4798,9 +4886,18 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           Object.values(el.panels).forEach(panel => panel.classList.remove('active'));
           btn.classList.add('active');
           el.panels[target].classList.add('active');
-          if (target === 'dashboard') { dyCloudStart(); dyRender(); }
+          for(const [name,cfg] of Object.entries(opsModules))if(cfg.tab===target){opsSubscribe(name);opsDirty.add(name);}
+          if (target === 'dashboard') { opsSubscribe('reenvios');opsSubscribe('anulaciones');dyCloudStart(); dyRender(); }
+          opsQueueRender();
         });
       });
+    }
+
+    function opsBindDraft(input,key,status,message) {
+      let timer=null;
+      const flush=()=>{if(timer===null)return;clearTimeout(timer);timer=null;try{saveLocal(key,input.value);setStatus(status,message,'success');}catch(e){setStatus(status,'No se pudo guardar localmente: espacio insuficiente o almacenamiento bloqueado.','error');}};
+      input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(flush,350);});
+      input.addEventListener('blur',flush);window.addEventListener('pagehide',flush);
     }
 
     function bindStaticEvents() {
@@ -4844,8 +4941,8 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         showToast('Sesión cerrada.', 'success');
       });
 
-      el.guidesInput.addEventListener('input', () => { saveLocal(STORAGE_KEYS.guides, el.guidesInput.value); setStatus(el.guidesStatus, 'Guías guardadas localmente.', 'success'); });
-      el.dataInput.addEventListener('input', () => { saveLocal(STORAGE_KEYS.data, el.dataInput.value); setStatus(el.dataStatus, 'Data guardada localmente.', 'success'); });
+      opsBindDraft(el.guidesInput, STORAGE_KEYS.guides, el.guidesStatus, 'Guías guardadas localmente.');
+      opsBindDraft(el.dataInput, STORAGE_KEYS.data, el.dataStatus, 'Data guardada localmente.');
 
       document.getElementById('clearGuidesBtn').addEventListener('click', () => {
         if (!confirm('¿Seguro que deseas limpiar las guías escaneadas?')) return;
@@ -5216,7 +5313,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       });
 
       el.centerFilterField.addEventListener('change', renderCentersTable);
-      el.alertsSearch.addEventListener('input', renderAlertsTable);
+      el.alertsSearch.addEventListener('input', opsDebounce(renderAlertsTable));
             el.processTableBody.addEventListener('change', e => {
         const input = e.target.closest('.process-edit');
         if (!input) return;
@@ -5225,12 +5322,12 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         if (Number.isNaN(index) || !state.processRows[index]) return;
         state.processRows[index][field] = input.value;
       });
-    el.canalesSearch.addEventListener('input', renderCanalesTable);
-    el.reenviosSearch.addEventListener('input', renderReenviosTable);
-    el.anulacionesSearch.addEventListener('input', renderAnulacionesTable);
-    el.claimsSearch.addEventListener('input', renderClaimsTable);
-    el.centersQuickSearch.addEventListener('input', renderCentersTable);
-    el.centerSearch.addEventListener('input', renderCentersTable);
+    el.canalesSearch.addEventListener('input', opsDebounce(renderCanalesTable));
+    el.reenviosSearch.addEventListener('input', opsDebounce(renderReenviosTable));
+    el.anulacionesSearch.addEventListener('input', opsDebounce(renderAnulacionesTable));
+    el.claimsSearch.addEventListener('input', opsDebounce(renderClaimsTable));
+    el.centersQuickSearch.addEventListener('input', opsDebounce(renderCentersTable));
+    el.centerSearch.addEventListener('input', opsDebounce(renderCentersTable));
       document.getElementById('clearCenterFiltersBtn').addEventListener('click', () => {
         el.centerFilterField.value = 'keyword';
         el.centerSearch.value = '';
@@ -5240,49 +5337,77 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       document.getElementById('exportCentersBtn').addEventListener('click', () => exportTableToExcel('centersTable', 'Centros', 'lista_centros.xlsx'));
     }
 
-    function attachSnapshots() {
-      onSnapshot(query(refs.avisos, orderBy('createdAt', 'desc')), snapshot => {
-        state.alerts = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAlertsTable();
+    // Conserva suscripciones operativas en vivo. Las tablas ocultas no se reconstruyen.
+    const opsListeners = new Map();
+    const opsServerReady = new Set();
+    const opsMetricDirty = new Set();
+    const opsDirty = new Set();
+    const opsModules = {
+      avisos:{key:'alerts',tab:'avisos',render:renderAlertsTable},
+      canales:{key:'canales',tab:'canales',render:renderCanalesTable},
+      reenvios:{key:'reenvios',tab:'reenvios',render:renderReenviosTable,metric:'reenvios'},
+      anulaciones:{key:'anulaciones',tab:'anulaciones',render:renderAnulacionesTable,metric:'anulaciones'},
+      reclamos:{key:'reclamos',tab:'reclamos',render:renderClaimsTable,metric:'reclamos'},
+      centros:{key:'centros',tab:'centros',render:renderCentersTable},
+      canalesMetricas:{key:'canalesMetricas',metric:'canales'}
+    };
+    let opsFrame=0, opsDashboardDirty=false;
+    function opsQueueRender(){if(!opsFrame)opsFrame=requestAnimationFrame(opsFlushRender);}
+    function opsFlushRender(){
+      opsFrame=0;
+      updateMetrics();
+      for(const name of [...opsDirty]){
+        const cfg=opsModules[name];
+        if(cfg.tab && !el.panels[cfg.tab].classList.contains('active'))continue;
+        // No destruir un input mientras el operador escribe; se actualiza al salir del campo.
+        const focused=document.activeElement;
+        if(cfg.tab && focused?.matches('tbody input:not([type=checkbox]),tbody select,tbody textarea') && el.panels[cfg.tab].contains(focused))continue;
+        opsDirty.delete(name);cfg.render?.();
+      }
+      if(opsDashboardDirty && dyActive()){opsDashboardDirty=false;dyRender();}
+      if(el.opsMetricModal.classList.contains('active') && state.currentMetric && opsMetricDirty.has(state.currentMetric.module))refreshMetricView();
+      opsMetricDirty.clear();
+    }
+    document.addEventListener('focusout',()=>{if(opsDirty.size)opsQueueRender();});
+    function opsSubscribe(name){
+      if(opsListeners.has(name))return;
+      const cfg=opsModules[name];let first=true;
+      const unsubscribe=onSnapshot(query(refs[name],orderBy('createdAt','desc')), {includeMetadataChanges:true},snapshot=>{
+        const wasReady=opsServerReady.has(name);
+        if(!snapshot.metadata.fromCache)opsServerReady.add(name);
+        const changes=snapshot.docChanges();
+        const changed=first||changes.length>0;
+        if(first){state[cfg.key]=snapshot.docs.map(d=>({id:d.id,...d.data()}));first=false;}
+        else if(changed){
+          const next=state[cfg.key].slice();
+          for(const c of changes){
+            if(c.oldIndex>=0)next.splice(c.oldIndex,1);
+            if(c.newIndex>=0)next.splice(c.newIndex,0,{id:c.doc.id,...c.doc.data()});
+          }
+          state[cfg.key]=next;
+        }
+        if(name==='reenvios'||name==='anulaciones'){
+          if(!snapshot.metadata.fromCache)dy.ready[name]=true;
+          if(changed)dy.historyIndex=null;
+          if(changed||(!wasReady&&opsServerReady.has(name)))opsDashboardDirty=true;
+        }
+        if(changed && cfg.render)opsDirty.add(name);
+        if(cfg.metric && (changed||(!wasReady&&opsServerReady.has(name))))opsMetricDirty.add(cfg.metric);
+        if(name==='canalesMetricas' && !snapshot.metadata.fromCache && state.currentMetric?.module==='canales'){
+          el.opsMetricCopyBtn.disabled=false;el.opsMetricExportBtn.disabled=false;
+        }
+        if(changed||(!wasReady&&opsServerReady.has(name)))opsQueueRender();
+      },err=>{
+        opsListeners.delete(name);
+        opsServerReady.delete(name);
+        console.error('Error de sincronización',name,err);
+        showToast('No se pudo sincronizar '+name+'. Revisa la conexión o los permisos.','error');
       });
-
-      onSnapshot(query(refs.canales, orderBy('createdAt', 'desc')), snapshot => {
-        state.canales = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderCanalesTable();
-      });
-
-      onSnapshot(query(refs.reenvios, orderBy('createdAt', 'desc')), {includeMetadataChanges:true}, snapshot => {
-        const changed = !dy.seen.has('reenvios') || snapshot.docChanges().length > 0;
-        dy.seen.set('reenvios',true);
-        if (changed) state.reenvios = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        dyHistoryChanged('reenvios',snapshot);
-        if (changed) renderReenviosTable();
-        if (state.currentMetric && state.currentMetric.module === 'reenvios') refreshMetricView();
-      });
-
-      onSnapshot(query(refs.anulaciones, orderBy('createdAt', 'desc')), {includeMetadataChanges:true}, snapshot => {
-        const changed = !dy.seen.has('anulaciones') || snapshot.docChanges().length > 0;
-        dy.seen.set('anulaciones',true);
-        if (changed) state.anulaciones = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        dyHistoryChanged('anulaciones',snapshot);
-        if (changed) renderAnulacionesTable();
-      });
-
-      onSnapshot(query(refs.reclamos, orderBy('createdAt', 'desc')), snapshot => {
-        state.reclamos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderClaimsTable();
-        if (state.currentMetric && state.currentMetric.module === 'reclamos') refreshMetricView();
-      });
-
-      onSnapshot(query(refs.centros, orderBy('createdAt', 'desc')), snapshot => {
-        state.centros = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderCentersTable();
-      });
-
-      onSnapshot(query(refs.canalesMetricas, orderBy('createdAt', 'desc')), snapshot => {
-        state.canalesMetricas = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (state.currentMetric && state.currentMetric.module === 'canales') refreshMetricView();
-      });
+      opsListeners.set(name,unsubscribe);
+    }
+    function attachSnapshots(){
+      // Los cinco módulos alimentan indicadores, auditoría y cruces globales.
+      for(const name of ['avisos','canales','reenvios','anulaciones','reclamos'])opsSubscribe(name);
     }
 
     // Dashboard YTD 2026. No duplicate historical collections; all joins are local.
@@ -5475,7 +5600,6 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       setAnulacionesViewButtons();
       updateActiveUserUi();
       renderProcessTable();
-      renderCentersTable();
     }
 
     const toggleHeaderBtn = document.getElementById('toggleHeaderBtn');
