@@ -509,9 +509,9 @@ table {
 
 #canalesTable th:nth-child(14),
 #canalesTable td:nth-child(14) {
-  width: 176px;
-  max-width: 176px;
-  min-width: 176px;
+  width: 216px;
+  max-width: 216px;
+  min-width: 216px;
   overflow: visible;
   text-overflow: clip;
 } /* Acciones */  
@@ -1648,7 +1648,7 @@ tbody tr:focus-within td {border-bottom-color:#9ecbb8;}
 }
 .mini-input:hover,.mini-select:hover{border-color:#96bfa8;}
 #processTable {min-width:1190px;}
-#canalesTable {min-width:1610px;}
+#canalesTable {min-width:1650px;}
 #reenviosTable {min-width:1580px;}
 #anulacionesTable,#anulacionesHistoryTable{min-width:1490px;}
 #alertsTable{min-width:1060px;}
@@ -1860,6 +1860,16 @@ details.collapsible[open]>summary{background:#f0f7f3;}
     .ops-pagebar[hidden]{display:none!important;}
     .alert-pulse-cell,.alert-pulse-row td:nth-child(11) .badge,.alert-pulse-row td:nth-child(12) input {animation:none!important;box-shadow:none!important;background:#fff3cb!important;}
     .duplicate-alert-hit td{animation:none!important;}
+    /* Copiar mensaje de devolución por pedido, únicamente en Canales. */
+    #canalesTable .copy-return-message {
+      flex:0 0 27px; width:27px; height:27px; padding:0;
+      background:#e4f4eb; border:1px solid #badcca; color:#246b4b;
+      font-size:.84rem; display:inline-flex; align-items:center; justify-content:center;
+    }
+    #canalesTable .copy-return-message::before{content:"📋";}
+    #canalesTable .copy-return-message:hover{background:#d3ebde;}
+    #canalesTable .copy-return-message[data-copied="true"]{background:#21694f;color:white;border-color:#21694f;}
+    #canalesTable .copy-return-message[data-copied="true"]::before{content:"✓";}
   </style>
 </head>
 <body>
@@ -4048,6 +4058,7 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
           </td>
           <td>
   <div class="actions actions-canales">
+    <button type="button" class="mini-btn copy-return-message" data-id="${escapeAttr(String(item.id))}" title="Copiar mensaje de devolución para WhatsApp" aria-label="Copiar mensaje de devolución para WhatsApp"></button>
     ${auditEmoji(item)}
     <button class="btn-soft-green mini-btn move-reenvio" data-id="${item.id}" title="Mover a Reenvíos">Reenv.</button>
     <button class="btn-soft-violet mini-btn move-anulacion" data-id="${item.id}" title="Mover a Anulaciones">Anul.</button>
@@ -4061,6 +4072,77 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
         el.canalesTableBody.innerHTML = `<tr><td colspan="14" class="empty-cell">No hay registros en Canales para esa búsqueda.</td></tr>`;
       }
       updateMetrics();
+    }
+
+    // El mensaje se construye únicamente con la sesión y la fila ya cargadas.
+    function buildReturnMessage(item, user, now = new Date()) {
+      const nombre = String(item.nombre || '').trim();
+      const punto = String(item.puntoEnvio || '').trim();
+      const usuario = String(user || '').trim();
+      if (!usuario) throw new Error('Inicia sesión para identificar quién envía el mensaje.');
+      if (!nombre || !punto) throw new Error('El pedido no tiene nombre o punto de envío completo. Verifica sus datos antes de copiar el mensaje.');
+      // Se conserva el usuario original en auditoría; solo se amplía el nombre para el saludo.
+      const remitente = usuario === 'Mercedes Q.' ? 'Mercedes Quinde' : usuario;
+      const hora = Number(new Intl.DateTimeFormat('es-EC', {
+        timeZone:'America/Guayaquil', hour:'2-digit', hourCycle:'h23'
+      }).format(now));
+      const saludo = hora >= 6 && hora < 12 ? 'Buenos días' : hora >= 12 && hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+      return [
+        `${saludo}, estimad@ ${nombre}.`,
+        '',
+        `Le saluda ${remitente} de Oriflame.`,
+        '',
+        'Le comento que ha llegado un paquete a su nombre como devolución a nuestra bodega.',
+        '',
+        `Por favor, me ayuda confirmando mediante un mensaje de texto por este medio si aún desea recibir su pedido (sería enviado nuevamente a ${punto}, sin costo adicional) o si desea anularlo (cancelar la deuda del pedido realizado).`,
+        '',
+        'Agradezco su respuesta lo más pronto posible.',
+        '',
+        'Gracias.'
+      ].join('\n');
+    }
+
+    async function writeReturnMessageToClipboard(message) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try { await navigator.clipboard.writeText(message); return; }
+        catch (_) { /* Alternativa para navegadores que bloquean Clipboard API. */ }
+      }
+      const field = document.createElement('textarea');
+      const previousFocus = document.activeElement;
+      field.value = message;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(field);
+      try {
+        field.focus();
+        field.select();
+        field.setSelectionRange(0, field.value.length);
+        if (!document.execCommand('copy')) throw new Error('No se pudo copiar el mensaje. Revisa los permisos del portapapeles.');
+      } finally {
+        field.remove();
+        if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus({preventScroll:true});
+      }
+    }
+
+    async function copyReturnMessage(button) {
+      try {
+        const item = state.canales.find(row => String(row.id) === button.dataset.id);
+        if (!item) throw new Error('El pedido ya no está disponible en Canales.');
+        const message = buildReturnMessage(item, currentUser());
+        await writeReturnMessageToClipboard(message);
+        button.dataset.copied = 'true';
+        button.title = 'Mensaje copiado correctamente';
+        button.setAttribute('aria-label', 'Mensaje copiado correctamente');
+        setStatus(el.canalesStatus, 'Mensaje copiado correctamente. Listo para pegar en WhatsApp.', 'success');
+        clearTimeout(button.returnCopyTimer);
+        button.returnCopyTimer = setTimeout(() => {
+          delete button.dataset.copied;
+          button.title = 'Copiar mensaje de devolución para WhatsApp';
+          button.setAttribute('aria-label', button.title);
+        }, 1800);
+      } catch (error) {
+        alert(error && error.message ? error.message : 'No se pudo copiar el mensaje.');
+      }
     }
 
     function reenvioState(item) {
@@ -5064,6 +5146,8 @@ completeReenviosAndSendBtn: document.getElementById('completeReenviosAndSendBtn'
       });
 
       el.canalesTableBody.addEventListener('click', async e => {
+        const copy = e.target.closest('.copy-return-message');
+        if (copy) return await copyReturnMessage(copy);
         const re = e.target.closest('.move-reenvio');
         if (re) return await moveCanalesToTarget([re.dataset.id], 'reenvios');
         showToast('Registro movido a Reenvíos.', 'success');
